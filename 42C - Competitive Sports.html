@@ -49,7 +49,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            overflow: hidden; /* Disabled scrolling */
+            overflow: hidden;
             background-color: #f1f2f6;
             border-right: 2px solid var(--card-border);
         }
@@ -84,7 +84,7 @@
             align-content: center;
             width: 100%;
             flex: 1;
-            min-height: 0; /* Allows scaling without overflowing */
+            min-height: 0;
         }
 
         .item-card {
@@ -368,6 +368,14 @@
             padding: 0.8vh 1.5vw;
             border-radius: 8px;
         }
+        .word-tile.disabled-tile {
+            background-color: #f1f2f6 !important;
+            color: #a4b0be !important;
+            border: 2px solid #dfe4ea !important;
+            box-shadow: none !important;
+            pointer-events: none;
+            opacity: 0.6;
+        }
 
         /* --- Modals & Overlays --- */
         
@@ -452,7 +460,7 @@
             box-shadow: 0 6px 0 #e58e26; font-family: inherit; margin-top: 2vh;
             transition: transform 0.1s;
         }
-        .restart-btn:active { transform: translateY(6px); box-shadow: 0 0px 0 #e58e26; }
+        .restart-btn:active { transform: translateY(6px); box-shadow: 0 0 0 #e58e26; }
 
         /* Mobile Adjustments */
         .mobile-toggle { display: none; }
@@ -463,11 +471,11 @@
                 flex: none; 
                 height: 100vh; 
                 padding: 1vh 2vw;
-                padding-bottom: 7vh; /* Accommodate the closed chat notch */
+                padding-bottom: 7vh; 
                 transition: padding-bottom 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             }
             #left-pane.chat-open {
-                padding-bottom: 60vh; /* Compresses content to the top 40% when chat is open */
+                padding-bottom: 60vh; 
             }
             #right-pane {
                 position: fixed; bottom: 0; left: 0; width: 100%; height: 60vh;
@@ -485,19 +493,9 @@
                 font-weight: bold; width: 4vh; height: 4vh; border-radius: 10px; font-size: 2vh;
             }
 
-            /* Compact mobile cards to easily fit in the 40vh boundary */
-            .pane-header {
-                font-size: clamp(2vh, 5vw, 2.5vh);
-                margin-bottom: 1vh;
-            }
+            .pane-header { font-size: clamp(2vh, 5vw, 2.5vh); margin-bottom: 1vh; }
             #items-container { gap: 1vh; }
-            .item-card {
-                padding: 1vh;
-                width: clamp(120px, 45%, 200px);
-                border-width: 2px;
-                border-radius: 12px;
-                box-shadow: 0 2px 0 var(--card-shadow);
-            }
+            .item-card { padding: 1vh; width: clamp(120px, 45%, 200px); border-width: 2px; border-radius: 12px; box-shadow: 0 2px 0 var(--card-shadow); }
             .item-icon { margin-bottom: 0.5vh; font-size: 3.5vh; }
             .item-title { margin-bottom: 0.5vh; padding-bottom: 0.3vh; font-size: 1.6vh; }
             .item-feature { padding: 0.5vh; margin: 0.2vh 0; font-size: 1.3vh; line-height: 1.2; }
@@ -574,15 +572,15 @@
     </div>
 
     <script>
-        // --- External Audio Files (Mapped from compare.html) ---
+        // --- External Audio Files ---
+        // Strictly matched to the exact files requested
         const soundMap = {
-            tap: 'sound/typing.mp3',
-            pop: 'sound/chat.mp3',
-            correct: 'sound/victory.mp3',
-            wrong: 'sound/wrong.mp3',
-            slide: 'sound/slide.mp3',
-            tada: 'sound/victory.mp3',
-            send: 'sound/send.mp3'
+            hover: 'sounds/hover.mp3',
+            chat: 'sounds/chat.mp3',
+            send: 'sounds/send.mp3',
+            typing: 'sounds/typing.mp3',
+            victory: 'sounds/victory.mp3',
+            wrong: 'sounds/wrong.mp3'
         };
 
         const audioObjects = {};
@@ -747,6 +745,7 @@
             itemsData.forEach((item) => {
                 const card = document.createElement('div');
                 card.className = 'item-card';
+                card.onmouseenter = () => playSound('hover'); // Plays hover.mp3 when mouse enters the sports card (tile)
                 
                 let featuresHtml = '';
                 item.features.forEach(f => {
@@ -765,7 +764,7 @@
 
         // --- Vocab Modal Logic ---
         function openVocabModal(wordKey) {
-            playSound('tap');
+            playSound('typing'); // Generic UI interaction
             const data = vocabDict[wordKey];
             if (!data) return;
 
@@ -783,7 +782,7 @@
         }
 
         function closeVocabModal() {
-            playSound('tap');
+            playSound('typing'); // Generic UI interaction
             const modal = document.getElementById('vocab-modal-overlay');
             modal.classList.remove('show');
             setTimeout(() => { modal.style.display = 'none'; }, 250);
@@ -797,7 +796,6 @@
 
         // --- Chat Logic ---
         function initChat() {
-            setMobileChatState(true);
             setTimeout(() => {
                 advancePhase();
             }, 500);
@@ -827,8 +825,7 @@
             bubble.innerHTML = text;
             chat.appendChild(bubble);
             
-            playSound('pop'); // Play the pop sound for incoming bot messages
-            
+            playSound('chat'); // Plays chat.mp3 for incoming bot bubbles
             scrollToBottom();
         }
 
@@ -841,7 +838,7 @@
             scrollToBottom();
         }
 
-        function showTypingIndicator(callback) {
+        function showTypingIndicator(callback, duration = 1200) {
             const chat = document.getElementById('chat-window');
             const typingDiv = document.createElement('div');
             typingDiv.className = 'bubble bot-bubble typing-indicator';
@@ -849,14 +846,14 @@
             typingDiv.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
             chat.appendChild(typingDiv);
             
-            playSound('pop'); // Adding the pop sound when the typing indicator appears
+            playSound('chat'); // Plays chat.mp3 because the typing indicator bubble enters the screen
             scrollToBottom();
             
             setTimeout(() => {
                 const indicator = document.getElementById('typing-indicator');
                 if (indicator) indicator.remove();
                 callback();
-            }, 1200);
+            }, duration);
         }
 
         function scrollToBottom() {
@@ -877,14 +874,16 @@
                 let tile = document.createElement('div');
                 tile.className = 'word-tile';
                 tile.innerText = word;
+                // Removed the hover sound from here so wordbank tiles are silent on hover
                 tile.onclick = () => moveToSentence(tile);
                 bank.appendChild(tile);
             });
-            clearSentence(false); // Don't play sounds during initial setup
+            clearSentence(false); 
         }
 
         function moveToSentence(tile) {
-            playSound('tap');
+            if (tile.classList.contains('disabled-tile')) return;
+            playSound('typing'); // Plays typing.mp3 when selecting a word from bank
             const builder = document.getElementById('sentence-builder');
             tile.onclick = () => moveToBank(tile);
             tile.classList.add('in-builder');
@@ -893,7 +892,8 @@
         }
 
         function moveToBank(tile, playSnd = true) {
-            if (playSnd) playSound('tap');
+            if (tile.classList.contains('disabled-tile')) return;
+            if (playSnd) playSound('typing'); // Plays typing.mp3 when removing a word back to bank
             const bank = document.getElementById('word-bank');
             tile.onclick = () => moveToSentence(tile);
             tile.classList.remove('in-builder');
@@ -902,9 +902,9 @@
 
         function clearSentence(playSnd = true) {
             const builder = document.getElementById('sentence-builder');
-            if (playSnd && builder.firstChild) playSound('tap'); // Play once for the whole clear action
+            if (playSnd && builder.firstChild) playSound('typing'); // Plays typing.mp3 when clearing the box
             while (builder.firstChild) {
-                moveToBank(builder.firstChild, false); // Move silently
+                moveToBank(builder.firstChild, false); 
             }
         }
 
@@ -913,7 +913,7 @@
             const tiles = builder.querySelectorAll('.word-tile');
             if (tiles.length === 0) return;
 
-            playSound('send');
+            playSound('send'); // Plays send.mp3 when clicking send
             let userSentence = Array.from(tiles).map(t => t.innerText).join(" ");
             const phaseData = chatPhases[currentPhaseIndex];
             
@@ -922,14 +922,14 @@
 
             if (phaseData.validAnswers.includes(userSentence)) {
                 // Correct
-                playSound('correct');
+                playSound('victory'); // Plays victory.mp3 for right answer
                 currentPhaseIndex++;
                 setTimeout(() => {
                     advancePhase();
                 }, 800);
             } else {
                 // Incorrect
-                playSound('wrong');
+                playSound('wrong'); // Plays wrong.mp3 for wrong answer
                 processIncorrectTiles(tiles, phaseData.validAnswers);
                 showTypingIndicator(() => {
                     renderBotMessage("Hmm, that's not quite right based on the board. Let's try again!");
@@ -939,7 +939,6 @@
             }
         }
 
-        // Retains correctly ordered words, sends wrong words back to the bank
         function processIncorrectTiles(tiles, validAnswers) {
             let bestMatch = validAnswers[0];
             let maxMatchLen = 0;
@@ -975,11 +974,13 @@
 
             for (let i = 0; i < tiles.length; i++) {
                 let t = tiles[i];
+                let isDistractor = !validAnswers.some(ans => ans.includes(t.innerText));
+
                 if (i >= maxMatch) {
-                    const bank = document.getElementById('word-bank');
-                    t.onclick = () => moveToSentence(t);
-                    t.classList.remove('in-builder');
-                    bank.appendChild(t);
+                    moveToBank(t, false);
+                }
+                if (isDistractor) {
+                    t.classList.add('disabled-tile');
                 }
             }
         }
@@ -994,11 +995,11 @@
             void endScreen.offsetWidth;
             
             endScreen.classList.add('show');
-            playSound('tada');
+            playSound('victory'); // Plays victory.mp3 at the end of the game
         }
 
         function toggleMobileChat() {
-            playSound('tap');
+            playSound('typing'); // Generic UI interaction
             if (window.innerWidth > 850) return;
             const pane = document.getElementById('right-pane');
             const leftPane = document.getElementById('left-pane');
