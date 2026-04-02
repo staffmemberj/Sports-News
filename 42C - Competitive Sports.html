@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Tournament Chat</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap');
+
+        :root {
+            --bg-color: #f5f6fa;
+            --main-teal: #1e272e;
+            --card-border: #dfe4ea;
+            --card-shadow: #ced6e0;
+            --bot-bg: #ffffff;
+            --user-bg: #1e90ff;
+            --bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+            --vocab-color: #d63031;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            height: 100vh;
+            height: 100dvh;
+            color: #2f3542;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        * {
+            box-sizing: inherit;
+        }
+
+        /* --- Layout --- */
+        #app-container {
+            display: flex;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* Left Pane: Items to Compare */
+        #left-pane {
+            flex: 1;
+            padding: 2vh 2vw;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden; /* Disabled scrolling */
+            background-color: #f1f2f6;
+            border-right: 2px solid var(--card-border);
+        }
+
+        #left-pane-content {
+            width: 100%;
+            height: 100%;
+            max-width: 1000px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: auto;
+        }
+
+        .pane-header {
+            font-size: clamp(2.5vh, 4vw, 4vh);
+            font-weight: 700;
+            color: var(--main-teal);
+            margin-bottom: 2vh;
+            text-align: center;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            flex-shrink: 0;
+        }
+
+        #items-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 2vh 1.5vw;
+            justify-content: center;
+            align-content: center;
+            width: 100%;
+            flex: 1;
+            min-height: 0; /* Allows scaling without overflowing */
+        }
+
+        .item-card {
+            background-color: white;
+            border: 3px solid var(--card-border);
+            border-radius: 15px;
+            box-shadow: 0 4px 0 var(--card-shadow);
+            padding: 1.5vh 1.5vw;
+            width: clamp(140px, 30%, 320px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            transition: transform 0.2s ease;
+            flex-shrink: 1;
+            min-height: 0;
+        }
+
+        .item-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 0 var(--card-shadow);
+        }
+
+        .item-icon {
+            font-size: clamp(3vh, 6vw, 5vh);
+            margin-bottom: 1vh;
+            flex-shrink: 0;
+        }
+
+        .item-title {
+            font-size: clamp(1.6vh, 3.5vw, 2.2vh);
+            font-weight: 700;
+            color: var(--main-teal);
+            margin-bottom: 1vh;
+            border-bottom: 2px solid var(--card-border);
+            padding-bottom: 0.5vh;
+            width: 100%;
+            flex-shrink: 0;
+        }
+
+        .item-feature {
+            font-size: clamp(1.3vh, 2.5vw, 1.8vh);
+            margin: 0.3vh 0;
+            background: #e0f7fa;
+            color: #00838F;
+            padding: 0.8vh 1vw;
+            border-radius: 8px;
+            width: 100%;
+            font-weight: 500;
+            flex-shrink: 1;
+            line-height: 1.2;
+        }
+        
+        .item-feature.accent {
+            background: #ffeaa7;
+            color: #2f3542;
+        }
+
+        /* Vocab Highlights */
+        .vocab-click {
+            color: var(--vocab-color);
+            font-weight: 700;
+            text-decoration: underline;
+            text-decoration-style: dashed;
+            cursor: pointer;
+            transition: color 0.2s;
+            padding: 0 2px;
+        }
+
+        .vocab-click:hover {
+            color: #ff7675;
+            background: rgba(214, 48, 49, 0.1);
+            border-radius: 4px;
+        }
+
+        /* Right Pane: Chat App */
+        #right-pane {
+            flex: 0 0 600px;
+            padding: 3vh 2vw;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--bg-color);
+            position: relative;
+        }
+
+        /* Smartphone Mockup */
+        #chat-app {
+            width: 100%;
+            max-width: 520px;
+            height: 100%;
+            background: #f8f9fa;
+            border-radius: 40px;
+            border: 12px solid #2f3542;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15), inset 0 0 0 4px #dfe4ea;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .phone-notch {
+            position: absolute;
+            top: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 40%;
+            height: 25px;
+            background: #2f3542;
+            border-bottom-left-radius: 15px;
+            border-bottom-right-radius: 15px;
+            z-index: 20;
+        }
+
+        /* Chat UI */
+        #chat-header {
+            background: var(--main-teal);
+            color: white;
+            padding: 4vh 1.5vw 2vh 1.5vw;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+        
+        .header-title {
+            font-size: 2.2vh;
+            font-weight: 700;
+            margin-left: 1vw;
+        }
+
+        #chat-window {
+            flex: 1;
+            padding: 2vh 1.5vw;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5vh;
+            scroll-behavior: smooth;
+        }
+
+        .bubble {
+            max-width: 85%;
+            padding: 1.5vh 1.5vw;
+            border-radius: 20px;
+            font-size: 2vh;
+            line-height: 1.4;
+            animation: popIn 0.4s var(--bounce) forwards;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.05);
+            opacity: 0;
+            transform: scale(0.8) translateY(10px);
+            word-wrap: break-word;
+            will-change: transform, opacity;
+        }
+
+        .bot-bubble {
+            background: var(--bot-bg);
+            align-self: flex-start;
+            border-bottom-left-radius: 5px;
+            border: 2px solid #dfe4ea;
+        }
+
+        .user-bubble {
+            background: var(--user-bg);
+            color: white;
+            align-self: flex-end;
+            border-bottom-right-radius: 5px;
+            border: 2px solid #0984e3;
+        }
+
+        /* Typing Indicator */
+        .typing-indicator {
+            display: flex;
+            gap: 0.5vw;
+            padding: 1.5vh;
+            width: fit-content;
+        }
+        .dot {
+            width: 1vh;
+            height: 1vh;
+            background: #a4b0be;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite ease-in-out both;
+        }
+        .dot:nth-child(1) { animation-delay: -0.32s; }
+        .dot:nth-child(2) { animation-delay: -0.16s; }
+
+        @keyframes bounce {
+            0%, 80%, 100% { transform: scale(0); }
+            40% { transform: scale(1); }
+        }
+
+        @keyframes popIn {
+            to { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        /* Interaction Area */
+        #interaction-area {
+            background: #ffffff;
+            border-top: 2px solid #dfe4ea;
+            padding: 2vh 1vw;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5vh;
+            z-index: 10;
+        }
+
+        #input-row {
+            background: #f1f2f6;
+            border: 2px solid #ced6e0;
+            border-radius: 20px;
+            min-height: 6vh;
+            display: flex;
+            align-items: center;
+            padding: 0.5vh;
+        }
+
+        #sentence-builder {
+            flex: 1;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5vh;
+            min-height: 4vh;
+            padding: 0.5vh 1vw;
+            align-items: center;
+        }
+
+        .icon-btn {
+            background: none;
+            border: none;
+            font-size: 2vh;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        .clear-btn { color: #a4b0be; padding: 1vh; }
+        .send-btn {
+            background: #2ed573;
+            color: white;
+            border-radius: 50%;
+            width: 4.5vh;
+            height: 4.5vh;
+            box-shadow: 0 3px 0 #218c53;
+            margin-right: 0.5vw;
+        }
+        .send-btn:active { transform: translateY(3px); box-shadow: 0 0px 0 #218c53; }
+        .send-btn svg { width: 2.2vh; height: 2.2vh; }
+
+        #word-bank {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1vh;
+            max-height: 20vh;
+            overflow-y: auto;
+            padding: 0.5vh;
+        }
+
+        .word-tile {
+            background: #ffffff;
+            color: #2f3542;
+            padding: 1vh 2vw;
+            border-radius: 12px;
+            font-size: 1.8vh;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 3px 0 #ced6e0;
+            border: 1px solid #dfe4ea;
+            user-select: none;
+            transition: all 0.1s;
+        }
+        .word-tile:active { transform: translateY(3px); box-shadow: 0 0px 0 #ced6e0; }
+        .word-tile.in-builder {
+            background: #1e90ff;
+            color: white;
+            box-shadow: 0 2px 0 #0984e3;
+            border: 1px solid #0984e3;
+            padding: 0.8vh 1.5vw;
+            border-radius: 8px;
+        }
+
+        /* --- Modals & Overlays --- */
+        
+        /* Vocab Modal */
+        #vocab-modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 10005;
+            opacity: 0;
+            transition: opacity 0.25s ease-out;
+            align-items: center;
+            justify-content: center;
+            padding: 4vw;
+            will-change: opacity;
+        }
+        #vocab-modal-overlay.show { opacity: 1; }
+        
+        .vocab-modal-card {
+            background: white;
+            border-radius: 20px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            transform: scale(0.85);
+            transition: transform 0.35s var(--bounce);
+            overflow: hidden;
+            will-change: transform;
+        }
+        #vocab-modal-overlay.show .vocab-modal-card { transform: scale(1); }
+        
+        .vm-header {
+            background: var(--vocab-color);
+            color: white;
+            padding: 2.5vh;
+            text-align: center;
+        }
+        .vm-body {
+            padding: 3vh;
+            color: #2f3542;
+            text-align: center;
+        }
+        .vm-footer {
+            padding: 0 3vh 3vh 3vh;
+        }
+
+        /* End Screen Overlay */
+        #end-screen-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(245, 246, 250, 0.95);
+            z-index: 9999;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.4s ease-out;
+            will-change: opacity;
+        }
+
+        #end-screen-overlay.show { opacity: 1; }
+
+        .end-card {
+            background: white;
+            border-radius: 30px;
+            padding: 5vh 5vw;
+            text-align: center;
+            border: 6px solid white;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+            transform: scale(0.85);
+            transition: transform 0.5s var(--bounce);
+            will-change: transform;
+        }
+        #end-screen-overlay.show .end-card { transform: scale(1); }
+
+        .end-title { font-size: 5vh; color: #2ed573; margin-bottom: 2vh; font-weight: bold; text-transform: uppercase; }
+        .restart-btn {
+            background: #ffa502; color: white; border: none; padding: 2vh 4vw;
+            font-size: 2.5vh; border-radius: 15px; font-weight: 600; cursor: pointer;
+            box-shadow: 0 6px 0 #e58e26; font-family: inherit; margin-top: 2vh;
+            transition: transform 0.1s;
+        }
+        .restart-btn:active { transform: translateY(6px); box-shadow: 0 0px 0 #e58e26; }
+
+        /* Mobile Adjustments */
+        .mobile-toggle { display: none; }
+        
+        @media (max-width: 850px) {
+            #app-container { flex-direction: column; }
+            #left-pane { 
+                flex: none; 
+                height: 100vh; 
+                padding: 1vh 2vw;
+                padding-bottom: 7vh; /* Accommodate the closed chat notch */
+                transition: padding-bottom 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            }
+            #left-pane.chat-open {
+                padding-bottom: 60vh; /* Compresses content to the top 40% when chat is open */
+            }
+            #right-pane {
+                position: fixed; bottom: 0; left: 0; width: 100%; height: 60vh;
+                padding: 0; transform: translateY(calc(100% - 7vh));
+                transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 150; max-width: 100%;
+                flex: none;
+            }
+            #right-pane.open { transform: translateY(0); }
+            #chat-app { border-radius: 25px 25px 0 0; border: none; box-shadow: 0 -10px 30px rgba(0,0,0,0.2); max-width: 100%; height: 100%; max-height: none; }
+            .phone-notch { display: none; }
+            #chat-header { height: 7vh; padding: 0 5vw; cursor: pointer; }
+            .mobile-toggle {
+                display: flex; align-items: center; justify-content: center;
+                background: rgba(255,255,255,0.2); border: none; color: white;
+                font-weight: bold; width: 4vh; height: 4vh; border-radius: 10px; font-size: 2vh;
+            }
+
+            /* Compact mobile cards to easily fit in the 40vh boundary */
+            .pane-header {
+                font-size: clamp(2vh, 5vw, 2.5vh);
+                margin-bottom: 1vh;
+            }
+            #items-container { gap: 1vh; }
+            .item-card {
+                padding: 1vh;
+                width: clamp(120px, 45%, 200px);
+                border-width: 2px;
+                border-radius: 12px;
+                box-shadow: 0 2px 0 var(--card-shadow);
+            }
+            .item-icon { margin-bottom: 0.5vh; font-size: 3.5vh; }
+            .item-title { margin-bottom: 0.5vh; padding-bottom: 0.3vh; font-size: 1.6vh; }
+            .item-feature { padding: 0.5vh; margin: 0.2vh 0; font-size: 1.3vh; line-height: 1.2; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app-container">
+        
+        <!-- Left Pane: Information Board -->
+        <div id="left-pane">
+            <div id="left-pane-content">
+                <div class="pane-header">Sports News</div>
+                <div id="items-container">
+                    <!-- Items injected by JS dynamically -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Pane: Chat Interface -->
+        <div id="right-pane">
+            <div id="chat-app">
+                <div class="phone-notch"></div>
+                
+                <div id="chat-header" onclick="toggleMobileChat()">
+                    <div class="header-title">Reporter Bot</div>
+                    <button class="mobile-toggle" id="mobile-toggle-btn">▲</button>
+                </div>
+                
+                <div id="chat-window">
+                    <!-- Chat bubbles injected here -->
+                </div>
+
+                <div id="interaction-area" style="display: none;">
+                    <div id="input-row">
+                        <div id="sentence-builder"></div>
+                        <button class="icon-btn clear-btn" onclick="clearSentence()">✖</button>
+                        <button class="icon-btn send-btn" onclick="checkAnswer()">
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                                <line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                            </svg>
+                        </button>
+                    </div>
+                    <div id="word-bank"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Full Screen End Overlay -->
+    <div id="end-screen-overlay">
+        <div class="end-card">
+            <div class="end-title">Interview Complete! 🎉</div>
+            <div style="font-size: 2.2vh; color: #747d8c; margin-bottom: 2vh;">Great job using the vocabulary!</div>
+            <button class="restart-btn" onclick="location.reload()">Start Over</button>
+        </div>
+    </div>
+
+    <!-- Vocab Dictionary Modal -->
+    <div id="vocab-modal-overlay" onclick="handleModalClick(event)">
+        <div class="vocab-modal-card">
+            <div class="vm-header">
+                <h2 style="font-size: 3.5vh; font-weight: 700; margin: 0;" id="vm-title">Word</h2>
+                <div style="font-size: 2vh; color: #ffeaa7; margin-top: 0.5vh; font-weight: 600;" id="vm-jp">日本語</div>
+            </div>
+            <div class="vm-body">
+                <div style="font-size: 2.2vh; line-height: 1.5;" id="vm-explanation">Explanation here.</div>
+            </div>
+            <div class="vm-footer">
+                <button style="background: #f1f2f6; color: #2f3542; border: 2px solid #dfe4ea; padding: 1.5vh; border-radius: 12px; font-size: 2vh; font-weight: bold; cursor: pointer; width: 100%; font-family: inherit;" onclick="closeVocabModal()">Got it!</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- External Audio Files (Mapped from compare.html) ---
+        const soundMap = {
+            tap: 'sound/typing.mp3',
+            pop: 'sound/chat.mp3',
+            correct: 'sound/victory.mp3',
+            wrong: 'sound/wrong.mp3',
+            slide: 'sound/slide.mp3',
+            tada: 'sound/victory.mp3',
+            send: 'sound/send.mp3'
+        };
+
+        const audioObjects = {};
+        for (let key in soundMap) {
+            audioObjects[key] = new Audio(soundMap[key]);
+        }
+
+        function playSound(type) {
+            if (audioObjects[type]) {
+                audioObjects[type].currentTime = 0;
+                audioObjects[type].play().catch(e => console.log("Audio play prevented until user interacts."));
+            }
+        }
+
+        // --- Data Definitions & Randomization Logic ---
+
+        let itemsData = [];
+        let chatPhases = [];
+
+        // Vocabulary Dictionary
+        const vocabDict = {
+            "tournament": { en: "Tournament", jp: "大会 / トーナメント", exp: "A competition involving many competitors playing in multiple matches." },
+            "league": { en: "League", jp: "リーグ", exp: "A competition where teams play against all other teams." },
+            "cup": { en: "Cup", jp: "カップ", exp: "A competition where the winning team receives a cup." },
+            "final": { en: "Final", jp: "決勝戦", exp: "The last match in a competition to decide the overall winner." },
+            "winner": { en: "Winner", jp: "勝者", exp: "The person or team who wins a game or competition." },
+            "champion": { en: "Champion", jp: "優勝者", exp: "The ultimate winner of a tournament or competition." },
+            "first place": { en: "First Place", jp: "１位", exp: "The top position in a race or competition." },
+            "gold medal": { en: "Gold Medal", jp: "金メダル", exp: "The prize given to the winner of a competition." },
+            "took part in": { en: "Took part in", jp: "〜に参加した", exp: "To participate or play in an event (past tense)." },
+            "beat": { en: "Beat", jp: "〜を打ち負かした", exp: "To defeat an opponent in a game or competition." },
+            "lost to": { en: "Lost to", jp: "〜に負けた", exp: "To be defeated by an opponent." }
+        };
+
+        const sportsPool = [
+            { name: "kendo", type: "individual", icon: "⚔️" },
+            { name: "tennis", type: "individual", icon: "🎾" },
+            { name: "chess", type: "individual", icon: "♟️" },
+            { name: "soccer", type: "team", icon: "⚽" },
+            { name: "basketball", type: "team", icon: "🏀" },
+            { name: "volleyball", type: "team", icon: "🏐" }
+        ];
+
+        const compTypes = ["tournament", "league", "cup"];
+        const statusPool = ["Champion", "First Place", "Gold Medal"];
+
+        const individualNames = ["Emma", "Liam", "Noah", "Sophia", "Mia", "Leo", "Jin", "Yuki"];
+        const teamNames = ["Spain", "Italy", "Brazil", "Japan", "France", "Germany", "Canada", "Mexico"];
+        const scorePool = ["2 - 0", "2 - 1", "1 - 0", "3 - 2", "4 - 1", "3 - 0"];
+
+        function capitalize(str) {
+            return str.charAt(0).toUpperCase() + str.slice(1);
+        }
+
+        function initRandomData() {
+            // Pick a random sport, competition type, and status
+            const sport = sportsPool[Math.floor(Math.random() * sportsPool.length)];
+            const compType = compTypes[Math.floor(Math.random() * compTypes.length)];
+            const currentStatus = statusPool[Math.floor(Math.random() * statusPool.length)];
+            
+            const eventTitle = `World ${capitalize(sport.name)} ${capitalize(compType)}`;
+            
+            // Pick players or teams based on sport type
+            const namePool = sport.type === 'team' ? teamNames : individualNames;
+            let shuffledNames = [...namePool].sort(() => 0.5 - Math.random());
+            
+            const winner = shuffledNames[0];
+            const loser = shuffledNames[1];
+            const randomScore = scorePool[Math.floor(Math.random() * scorePool.length)];
+
+            // Create distractor options for the first question
+            const otherCompTypes = compTypes.filter(t => t !== compType).map(t => t + ".");
+
+            // 1. Populate visual board data
+            itemsData = [
+                { 
+                    id: 1, title: eventTitle, icon: "🏆", 
+                    features: [
+                        `Type: <span class="vocab-click" onclick="openVocabModal('${compType}')">${capitalize(compType)}</span>`, 
+                        `Participants: 64 ${sport.type === 'team' ? 'teams' : 'players'}`
+                    ] 
+                },
+                { 
+                    id: 2, title: `The <span class="vocab-click" onclick="openVocabModal('final')">Final</span> Match`, icon: sport.icon, 
+                    features: [`${winner} vs. ${loser}`, `Score: ${randomScore}`] 
+                },
+                { 
+                    id: 3, title: "Results", icon: "🥇", 
+                    features: [
+                        `<span class="vocab-click" onclick="openVocabModal('winner')">Winner</span>: ${winner}`, 
+                        `Loser: ${loser}`, 
+                        `Status: <span class="vocab-click" onclick="openVocabModal('${currentStatus.toLowerCase()}')">${currentStatus}</span>`
+                    ],
+                    accent: true
+                }
+            ];
+
+            // Setup dynamic 4th question based on randomized Status
+            let botMsg4, wordBank4, validAns4;
+            if (currentStatus === "Champion") {
+                botMsg4 = `Exactly! So, who is the ${sport.name} champion?`;
+                wordBank4 = [winner, "is", "the", sport.name, "champion.", "champions."];
+                validAns4 = [`${winner} is the ${sport.name} champion.`, `${winner} is the champion.`];
+            } else if (currentStatus === "First Place") {
+                botMsg4 = `Exactly! So, who took first place?`;
+                wordBank4 = [winner, "took", "first", "place.", "second", "came", "in"];
+                validAns4 = [`${winner} took first place.`, `${winner} came in first place.`];
+            } else if (currentStatus === "Gold Medal") {
+                botMsg4 = `Exactly! So, who won the gold medal?`;
+                wordBank4 = [winner, "won", "the", "gold", "medal.", "silver"];
+                validAns4 = [`${winner} won the gold medal.`];
+            }
+
+            // 2. Populate dynamic chat phrases
+            chatPhases = [
+                {
+                    botMessage: `Hi there! Let's look at the sports news on the board. What kind of competition is the ${eventTitle}?`,
+                    wordBank: ["It", "is", "a", sport.name, compType + "."].concat(otherCompTypes),
+                    validAnswers: [`It is a ${sport.name} ${compType}.`, `It is a ${compType}.`]
+                },
+                {
+                    botMessage: `Great! Look at the second card. Who <span class="vocab-click" onclick="openVocabModal('took part in')">took part in</span> the final?`,
+                    wordBank: [winner, "and", loser, "took part", "in", "the", "final.", "match."],
+                    validAnswers: [
+                        `${winner} and ${loser} took part in the final.`, 
+                        `${loser} and ${winner} took part in the final.`,
+                        `${winner} and ${loser} took part in the match.`,
+                        `${loser} and ${winner} took part in the match.`
+                    ]
+                },
+                {
+                    botMessage: `That's right. So looking at the results, who <span class="vocab-click" onclick="openVocabModal('beat')">beat</span> who?`,
+                    wordBank: [winner, "beat", loser, "in", "the", "final.", "lost to"],
+                    validAnswers: [
+                        `${winner} beat ${loser} in the final.`,
+                        `${winner} beat ${loser}.`,
+                        `${loser} lost to ${winner} in the final.`,
+                        `${loser} lost to ${winner}.`
+                    ]
+                },
+                {
+                    botMessage: botMsg4,
+                    wordBank: wordBank4,
+                    validAnswers: validAns4
+                }
+            ];
+        }
+
+        let currentPhaseIndex = 0;
+
+        // --- Initialization ---
+        window.onload = () => {
+            initRandomData();
+            renderItems();
+            initChat();
+        };
+
+        function renderItems() {
+            const container = document.getElementById('items-container');
+            container.innerHTML = '';
+            
+            itemsData.forEach((item) => {
+                const card = document.createElement('div');
+                card.className = 'item-card';
+                
+                let featuresHtml = '';
+                item.features.forEach(f => {
+                    let featureClass = item.accent ? 'item-feature accent' : 'item-feature';
+                    featuresHtml += `<div class="${featureClass}">${f}</div>`;
+                });
+
+                card.innerHTML = `
+                    <div class="item-icon">${item.icon}</div>
+                    <div class="item-title">${item.title}</div>
+                    ${featuresHtml}
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        // --- Vocab Modal Logic ---
+        function openVocabModal(wordKey) {
+            playSound('tap');
+            const data = vocabDict[wordKey];
+            if (!data) return;
+
+            document.getElementById('vm-title').innerText = data.en;
+            document.getElementById('vm-jp').innerText = data.jp;
+            document.getElementById('vm-explanation').innerText = data.exp;
+
+            const modal = document.getElementById('vocab-modal-overlay');
+            modal.style.display = 'flex';
+            
+            // Force a browser reflow so the transition is perfectly smooth
+            void modal.offsetWidth;
+            
+            modal.classList.add('show');
+        }
+
+        function closeVocabModal() {
+            playSound('tap');
+            const modal = document.getElementById('vocab-modal-overlay');
+            modal.classList.remove('show');
+            setTimeout(() => { modal.style.display = 'none'; }, 250);
+        }
+
+        function handleModalClick(event) {
+            if (event.target.id === 'vocab-modal-overlay') {
+                closeVocabModal();
+            }
+        }
+
+        // --- Chat Logic ---
+        function initChat() {
+            setMobileChatState(true);
+            setTimeout(() => {
+                advancePhase();
+            }, 500);
+        }
+
+        function advancePhase() {
+            if (currentPhaseIndex >= chatPhases.length) {
+                showEndScreen();
+                return;
+            }
+
+            const phaseData = chatPhases[currentPhaseIndex];
+            document.getElementById('interaction-area').style.display = 'none';
+
+            showTypingIndicator(() => {
+                renderBotMessage(phaseData.botMessage);
+                renderWordBank(phaseData.wordBank);
+                document.getElementById('interaction-area').style.display = 'flex';
+                scrollToBottom();
+            });
+        }
+
+        function renderBotMessage(text) {
+            const chat = document.getElementById('chat-window');
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble bot-bubble';
+            bubble.innerHTML = text;
+            chat.appendChild(bubble);
+            
+            playSound('pop'); // Play the pop sound for incoming bot messages
+            
+            scrollToBottom();
+        }
+
+        function renderUserMessage(text) {
+            const chat = document.getElementById('chat-window');
+            const bubble = document.createElement('div');
+            bubble.className = 'bubble user-bubble';
+            bubble.innerText = text;
+            chat.appendChild(bubble);
+            scrollToBottom();
+        }
+
+        function showTypingIndicator(callback) {
+            const chat = document.getElementById('chat-window');
+            const typingDiv = document.createElement('div');
+            typingDiv.className = 'bubble bot-bubble typing-indicator';
+            typingDiv.id = 'typing-indicator';
+            typingDiv.innerHTML = '<div class="dot"></div><div class="dot"></div><div class="dot"></div>';
+            chat.appendChild(typingDiv);
+            
+            playSound('pop'); // Adding the pop sound when the typing indicator appears
+            scrollToBottom();
+            
+            setTimeout(() => {
+                const indicator = document.getElementById('typing-indicator');
+                if (indicator) indicator.remove();
+                callback();
+            }, 1200);
+        }
+
+        function scrollToBottom() {
+            const chat = document.getElementById('chat-window');
+            setTimeout(() => {
+                chat.scrollTop = chat.scrollHeight;
+            }, 50);
+        }
+
+        // --- Word Builder Logic ---
+        function renderWordBank(words) {
+            const bank = document.getElementById('word-bank');
+            bank.innerHTML = '';
+            
+            let shuffled = [...words].sort(() => Math.random() - 0.5);
+            
+            shuffled.forEach(word => {
+                let tile = document.createElement('div');
+                tile.className = 'word-tile';
+                tile.innerText = word;
+                tile.onclick = () => moveToSentence(tile);
+                bank.appendChild(tile);
+            });
+            clearSentence(false); // Don't play sounds during initial setup
+        }
+
+        function moveToSentence(tile) {
+            playSound('tap');
+            const builder = document.getElementById('sentence-builder');
+            tile.onclick = () => moveToBank(tile);
+            tile.classList.add('in-builder');
+            builder.appendChild(tile);
+            scrollToBottom();
+        }
+
+        function moveToBank(tile, playSnd = true) {
+            if (playSnd) playSound('tap');
+            const bank = document.getElementById('word-bank');
+            tile.onclick = () => moveToSentence(tile);
+            tile.classList.remove('in-builder');
+            bank.appendChild(tile);
+        }
+
+        function clearSentence(playSnd = true) {
+            const builder = document.getElementById('sentence-builder');
+            if (playSnd && builder.firstChild) playSound('tap'); // Play once for the whole clear action
+            while (builder.firstChild) {
+                moveToBank(builder.firstChild, false); // Move silently
+            }
+        }
+
+        function checkAnswer() {
+            const builder = document.getElementById('sentence-builder');
+            const tiles = builder.querySelectorAll('.word-tile');
+            if (tiles.length === 0) return;
+
+            playSound('send');
+            let userSentence = Array.from(tiles).map(t => t.innerText).join(" ");
+            const phaseData = chatPhases[currentPhaseIndex];
+            
+            renderUserMessage(userSentence);
+            document.getElementById('interaction-area').style.display = 'none';
+
+            if (phaseData.validAnswers.includes(userSentence)) {
+                // Correct
+                playSound('correct');
+                currentPhaseIndex++;
+                setTimeout(() => {
+                    advancePhase();
+                }, 800);
+            } else {
+                // Incorrect
+                playSound('wrong');
+                processIncorrectTiles(tiles, phaseData.validAnswers);
+                showTypingIndicator(() => {
+                    renderBotMessage("Hmm, that's not quite right based on the board. Let's try again!");
+                    document.getElementById('interaction-area').style.display = 'flex';
+                    scrollToBottom();
+                });
+            }
+        }
+
+        // Retains correctly ordered words, sends wrong words back to the bank
+        function processIncorrectTiles(tiles, validAnswers) {
+            let bestMatch = validAnswers[0];
+            let maxMatchLen = 0;
+
+            validAnswers.forEach(validAns => {
+                let matchLen = 0;
+                let builtString = "";
+                for (let i = 0; i < tiles.length; i++) {
+                    builtString += (i > 0 ? " " : "") + tiles[i].innerText;
+                    if (validAns === builtString || validAns.startsWith(builtString + " ")) {
+                        matchLen = i + 1;
+                    } else {
+                        break;
+                    }
+                }
+                if (matchLen > maxMatchLen) {
+                    maxMatchLen = matchLen;
+                    bestMatch = validAns;
+                }
+            });
+
+            let builtString = "";
+            let maxMatch = 0;
+
+            for (let i = 0; i < tiles.length; i++) {
+                builtString += (i > 0 ? " " : "") + tiles[i].innerText;
+                if (bestMatch === builtString || bestMatch.startsWith(builtString + " ")) {
+                    maxMatch = i + 1;
+                } else {
+                    break;
+                }
+            }
+
+            for (let i = 0; i < tiles.length; i++) {
+                let t = tiles[i];
+                if (i >= maxMatch) {
+                    const bank = document.getElementById('word-bank');
+                    t.onclick = () => moveToSentence(t);
+                    t.classList.remove('in-builder');
+                    bank.appendChild(t);
+                }
+            }
+        }
+
+        // --- Utilities ---
+        function showEndScreen() {
+            setMobileChatState(false);
+            const endScreen = document.getElementById('end-screen-overlay');
+            endScreen.style.display = 'flex';
+            
+            // Force reflow for perfect CSS transition
+            void endScreen.offsetWidth;
+            
+            endScreen.classList.add('show');
+            playSound('tada');
+        }
+
+        function toggleMobileChat() {
+            playSound('tap');
+            if (window.innerWidth > 850) return;
+            const pane = document.getElementById('right-pane');
+            const leftPane = document.getElementById('left-pane');
+            if (pane.classList.contains('open')) {
+                setMobileChatState(false);
+            } else {
+                setMobileChatState(true);
+            }
+        }
+
+        function setMobileChatState(isOpen) {
+            if (window.innerWidth > 850) return;
+            const pane = document.getElementById('right-pane');
+            const leftPane = document.getElementById('left-pane');
+            const btn = document.getElementById('mobile-toggle-btn');
+            
+            if (isOpen) {
+                pane.classList.add('open');
+                leftPane.classList.add('chat-open');
+                if(btn) btn.innerText = '▼';
+            } else {
+                pane.classList.remove('open');
+                leftPane.classList.remove('chat-open');
+                if(btn) btn.innerText = '▲';
+            }
+        }
+    </script>
+</body>
+</html>
